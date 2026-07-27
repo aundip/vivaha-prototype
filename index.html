@@ -1,0 +1,881 @@
+<title>VIVĀHA — vendor console</title>
+<style>
+:root{
+  --ink:#3D0A11; --paper:#FAF3E4; --gold:#E0A82E; --vermilion:#C8202E;
+  --jade:#1B5E3A; --muted:#8A7B63; --line:rgba(61,10,17,0.12);
+  --disp:"Playfair Display","Iowan Old Style",Georgia,"Times New Roman",serif;
+  --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:400 14px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:400}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:2px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.disp{font-family:var(--disp);font-weight:700;line-height:.95;letter-spacing:-.01em}
+.eyebrow{font:500 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- landing ---------- */
+#landing{position:fixed;inset:0;z-index:50;background:var(--ink);color:var(--paper);
+  display:flex;align-items:center;justify-content:center;padding:32px;overflow:auto}
+#landing .in{max-width:760px}
+#landing .mark{font-family:var(--disp);font-weight:700;font-size:64px;letter-spacing:.16em;color:var(--gold);line-height:1}
+#landing p.stmt{font-size:19px;line-height:1.55;margin:28px 0 0;color:#F3E7D2;max-width:64ch}
+#landing .rule{height:1px;background:rgba(224,168,46,.35);margin:26px 0}
+#landing .eyebrow{color:var(--gold)}
+
+/* ---------- shell ---------- */
+#app{display:none;min-height:100vh;grid-template-columns:240px 1fr}
+#app.on{display:grid}
+aside{background:var(--ink);color:#EAD9BC;padding:20px 0;position:sticky;top:0;height:100vh}
+aside .mark{font-family:var(--disp);font-weight:700;font-size:22px;letter-spacing:.18em;color:var(--gold);padding:0 20px 4px}
+aside .sub{padding:0 20px 22px;font:500 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgba(234,217,188,.5)}
+nav a{display:flex;gap:10px;align-items:center;padding:11px 20px;color:#EAD9BC;text-decoration:none;font-size:13.5px;border-left:2px solid transparent;cursor:pointer}
+nav a:hover{background:rgba(224,168,46,.08)}
+nav a[aria-current="page"]{color:var(--gold);border-left-color:var(--gold);background:rgba(224,168,46,.1)}
+nav a svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5}
+main{min-width:0;display:flex;flex-direction:column}
+
+header{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:16px;padding:12px 16px}
+.chip{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:999px;
+  padding:6px 14px 6px 10px;background:#fff;cursor:pointer}
+.chip .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.chip b{font-weight:600;font-size:13px}
+.chip .type{font:500 10.5px/1 var(--mono);letter-spacing:.12em;color:var(--muted)}
+.menu{position:absolute;top:52px;left:16px;background:#fff;border:1px solid var(--line);border-radius:12px;
+  padding:6px;min-width:300px;z-index:30}
+.menu[hidden]{display:none}
+.menu button{display:flex;width:100%;gap:10px;align-items:center;background:none;border:0;text-align:left;
+  padding:10px 12px;border-radius:8px;cursor:pointer}
+.menu button:hover{background:rgba(61,10,17,.05)}
+.menu .rate{margin-left:auto;font:500 11px var(--mono);color:var(--muted)}
+header .spacer{flex:1}
+header .lock{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--jade);
+  border:1px solid rgba(27,94,58,.3);border-radius:999px;padding:5px 10px}
+
+.page{padding:16px;flex:1}
+.ttl{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.ttl h1{font-family:var(--disp);font-weight:700;font-size:34px}
+.card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:16px}
+.card.paper{background:transparent}
+.card h3{font-size:14px;font-weight:600;margin-bottom:2px}
+.grid3{display:grid;grid-template-columns:320px minmax(0,1fr) 300px;gap:16px;align-items:start}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px}
+@media (max-width:1100px){.grid3{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+@media (max-width:768px){#app.on{grid-template-columns:1fr}aside{position:static;height:auto}nav{display:flex;overflow-x:auto}}
+
+label.f{display:block;margin-bottom:14px}
+label.f .eyebrow{display:block;margin-bottom:6px}
+textarea,input[type=text],select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff}
+textarea{min-height:96px;resize:vertical}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 14px;cursor:pointer}
+.btn:hover{background:rgba(61,10,17,.04)}
+.btn.pri{background:var(--vermilion);border-color:var(--vermilion);color:#fff;font-weight:500;width:100%;padding:12px}
+.btn.pri:hover{background:#b01c28}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.btn.jade{background:var(--jade);border-color:var(--jade);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ref{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;
+  padding:4px 6px 4px 10px;font-size:12px;background:#fff;max-width:100%}
+.ref span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+.ref button{border:0;background:none;cursor:pointer;color:var(--muted);line-height:1;padding:0 2px}
+
+.empty{border:1px dashed var(--line);border-radius:12px;padding:48px 24px;text-align:center;color:var(--muted)}
+.stages{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.stages li{display:flex;gap:10px;align-items:center;padding:9px 0;color:var(--muted);border-bottom:1px solid var(--line)}
+.stages li:last-child{border-bottom:0}
+.stages li.on{color:var(--ink)}
+.stages li.done{color:var(--ink)}
+.stages .pip{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line);flex:none;display:grid;place-items:center}
+.stages li.on .pip{border-color:var(--gold);animation:pulse 1s infinite}
+.stages li.done .pip{background:var(--jade);border-color:var(--jade)}
+.stages li.done .pip::after{content:"";width:5px;height:8px;border:1.5px solid #fff;border-top:0;border-left:0;transform:rotate(42deg) translate(-1px,-1px)}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.reveal{animation:rise .32s ease both}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);
+  text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+.badge{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.badge.y{color:var(--jade);background:rgba(27,94,58,.1)}
+.badge.n{color:var(--vermilion);background:rgba(200,32,46,.09)}
+.badge.g{color:#7a5c10;background:rgba(224,168,46,.18)}
+
+.sw{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sw:last-child{border-bottom:0}
+.sw i{display:block;height:44px;border-radius:8px;border:1px solid var(--line)}
+.sw b{font-weight:600;font-size:13px}
+.sw .hex{font:500 11px var(--mono);color:var(--muted);margin-left:8px}
+.sw .use{color:var(--muted);font-size:12.5px}
+
+.varbar{position:relative;height:34px;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:rgba(61,10,17,.03)}
+.varbar .band{position:absolute;top:0;bottom:0;background:rgba(27,94,58,.14);border-left:1px solid var(--jade);border-right:1px solid var(--jade)}
+.varbar .mk{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--vermilion)}
+.varlab{display:flex;justify-content:space-between;margin-top:6px}
+
+.stat{font-family:var(--disp);font-weight:700;font-size:40px;line-height:.95}
+.aov{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:#fff;margin-bottom:16px;flex-wrap:wrap}
+.track{flex:1;min-width:180px;height:10px;border-radius:999px;background:rgba(61,10,17,.08);position:relative;overflow:hidden}
+.track .fill{position:absolute;inset:0 auto 0 0;background:var(--jade);width:0;transition:width .5s ease}
+.track .tgt{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--gold)}
+.conf{height:6px;border-radius:999px;background:rgba(61,10,17,.08);position:relative;margin-top:8px}
+.conf i{position:absolute;inset:0 auto 0 0;background:var(--gold);border-radius:999px;display:block}
+
+.thread{background:
+  repeating-linear-gradient(45deg,rgba(61,10,17,.02) 0 8px,transparent 8px 16px),rgba(250,243,228,.6);
+  border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:420px}
+.msg{max-width:74%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.45}
+.msg.them{background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px;align-self:flex-start}
+.msg.us{background:rgba(27,94,58,.1);border:1px solid rgba(27,94,58,.25);border-bottom-right-radius:3px;align-self:flex-end}
+.msg .who{display:block;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.msg .sysnote{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:12px;color:var(--jade)}
+.shot{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px;margin-top:6px;font:500 11px var(--mono);color:var(--muted)}
+.glist{list-style:none;margin:0;padding:0;max-height:520px;overflow:auto}
+.glist button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 12px;cursor:pointer}
+.glist button:hover{background:rgba(61,10,17,.04)}
+.glist button[aria-current="true"]{background:rgba(224,168,46,.14)}
+.glist .nm{font-weight:500;font-size:13.5px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.glist .mt{color:var(--muted);font-size:12px;margin-top:2px}
+.strip{display:flex;gap:24px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:#fff;margin-bottom:16px}
+.strip div span{display:block}
+
+.mrow{display:grid;grid-template-columns:1fr auto auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.arrow{color:var(--muted)}
+.ink-mod{background:var(--ink);color:var(--gold);border-radius:12px;padding:16px;border:1px solid var(--ink)}
+.ink-mod h3,.ink-mod .lab{color:#F0DCB4}
+.ink-mod .eyebrow{color:rgba(240,220,180,.6)}
+.ink-mod .mrow{border-bottom-color:rgba(224,168,46,.2)}
+.pf{width:10px;height:10px;border-radius:50%;display:inline-block}
+.pf.ok{background:var(--jade);box-shadow:0 0 0 3px rgba(27,94,58,.25)}
+.pf.no{background:var(--vermilion);box-shadow:0 0 0 3px rgba(200,32,46,.2)}
+.footband{margin-top:16px;border-radius:12px;padding:22px 20px;text-align:center;
+  background:linear-gradient(100deg,#B8862099,var(--gold),#F2D07A,var(--gold),#B8862099);color:var(--ink)}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:var(--paper);
+  padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+
+<div id="landing"><div class="in">
+  <div class="eyebrow">Part B prototype · vendor console</div>
+  <div class="mark">VIVĀHA</div>
+  <div class="eyebrow" style="margin-top:10px">The intelligence layer under the wedding economy</div>
+  <div class="rule"></div>
+  <p class="stmt">A ₹/¥ 360B wedding economy runs on WhatsApp threads and gut feel. A luxury planner burns two weeks turning a client's Pinterest chaos into a pitch; a banquet chain leaves 14% of contract value on the table because upsells depend on which sales rep walked in; a couple chases 300 guests by hand. None of it is a creativity problem — it's coordination, pitching and culling done as unbilled manual hours. VIVĀHA sells the intelligence layer underneath, not the flowers on top.</p>
+  <div class="rule"></div>
+  <button class="btn" id="enter" style="background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:600;padding:12px 22px">Open the console</button>
+</div></div>
+
+<div id="app">
+  <aside>
+    <div class="mark">VIVĀHA</div>
+    <div class="sub">Vendor console</div>
+    <nav id="nav"></nav>
+  </aside>
+  <main>
+    <header>
+      <button class="chip" id="tchip" aria-haspopup="menu" aria-expanded="false"></button>
+      <div class="menu" id="tmenu" role="menu" hidden></div>
+      <div class="spacer"></div>
+      <div class="lock" id="lock"></div>
+    </header>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------------- seeded tenant data ---------------- */
+const TENANTS={
+t_001:{
+  id:'t_001',name:'ITC Grand Chola',type:'HOTEL_CHAIN',accent:'var(--gold)',
+  cur:'₹',loc:'en-IN',rate:'₹4,200/plate base',city:'Chennai',region:'India',
+  brief:'Sangeet for 400 in Jaipur, marigold and dusty rose, bride wants mirror work everywhere',
+  refs:['pinterest.com/pin/marigold-mandap-jaipur','instagram.com/p/mirrorwork-sangeet','pinterest.com/pin/dusty-rose-tablescape'],
+  fn:'Sangeet',guests:400,band:[5000000,6000000],bandLabel:'₹50L – ₹60L',
+  plan:{tables:40,label:'40 rounds · 10 pax',zones:[
+    {n:'Mandap',x:34,y:24,w:170,h:104},{n:'Stage / DJ',x:236,y:24,w:186,h:56},
+    {n:'Bar',x:512,y:24,w:104,h:118},{n:'Dance floor',x:250,y:306,w:186,h:92},
+    {n:'Buffet',x:512,y:298,w:104,h:100},{n:'Entry',x:24,y:344,w:118,h:54}]},
+  palette:[
+    {n:'Marigold',hex:'#E0A82E',use:'Mandap drape'},{n:'Dusty rose',hex:'#C48B8B',use:'Table linen'},
+    {n:'Vermilion',hex:'#C8202E',use:'Floral'},{n:'Warm amber',hex:'#F2C14E',use:'Lighting gel'},
+    {n:'Cream',hex:'#FAF3E4',use:'Stationery'},{n:'Deep maroon',hex:'#3D0A11',use:'Uplight'}],
+  florals:[
+    ['Marigold garland',"1,200 m",1,3,180],['Dusty rose (imported)','900 stems',0,9,95],
+    ['Tuberose','400 stems',1,2,42],['Mirror-work panel','60 units',1,12,4800],
+    ['Palm frond','200 units',1,2,65],["Baby's breath",'300 stems',0,7,110]],
+  cost:[['Venue','Banquet hall — 6 hrs',850000],['Venue','Power, rigging & permits',220000],
+    ['Catering','Base package · 400 × ₹4,200',1680000],['Catering','Live counters (2)',340000],
+    ['Catering','Beverage service',280000],['Decor','Mandap structure & drape',960000],
+    ['Decor','Floral install',645000],['Decor','Mirror-work panels',288000],
+    ['Decor','Lighting & uplight',410000],['Decor','Stationery & signage',95000]],
+  contract:{header:'42 tables × 10 pax · Reception · 14 Feb 2027',items:[
+    ['Base banquet package','42 tables × 10 pax',1764000],['F&B tier — Platinum','veg + non-veg',420000],
+    ['AV & staging','1 lot',285000],['Bridal suite','2 nights',110000]]},
+  upsells:[
+    {t:'Add two live counters — chaat and dim sum',w:'North-Indian guest mix, evening reception, 400 pax — this pairing closes at 71% for this property',amt:184000,conf:71,line:['Live counters — chaat + dim sum','2 counters · 4 hrs']},
+    {t:'Upgrade uplighting to 48 fixtures',w:'Sangeet ran hot on photos last season; 48-fixture rooms upsell photography add-ons 2.3×',amt:62000,conf:64,line:['Uplighting — 48 fixtures','upgrade from 24']},
+    {t:'Extend late-night supper by 90 minutes',w:'Reception end 23:30 with a 62% out-of-town guest list — supper extensions attach at 58%',amt:58000,conf:58,line:['Late-night supper','+90 min']},
+    {t:'Swap to premium bar shelf',w:'Corporate host, Platinum F&B already selected — premium shelf attaches at 52% on Platinum',amt:41000,conf:52,line:['Premium bar shelf','4 hrs · 420 pax']},
+    {t:'Add valet and a guest concierge desk',w:'Weekend date, 210 expected cars, single porch — valet complaints drive 0.4★ of review loss',amt:16000,conf:47,line:['Valet + concierge desk','210 cars']}],
+  concierge:{total:300,confirmed:247,defl:85,esc:3,venue:'ITC Grand Chola, Chennai'},
+  health:{
+    rows:[['Banquet AOV up-sell lift','0%','+14%','LAGGING'],['Pitch-to-close','14 days','4 hrs','LEADING'],
+      ['Revision cycle','5–7 rounds','<2 rounds','LEADING'],['RSVP chase','3 wks','48 hrs','LEADING'],
+      ['Visual-to-production match','—','≥90%','LAGGING'],['Guest query deflection','—','85%','LEADING']],
+    guards:[['Token cost / wedding','$5.10','<$6',1],['Gross margin floor','83.4%','>80%',1],
+      ['Cross-tenant PII leaks','0','0',1],['Hallucination rate','0.6%','<1%',1],
+      ['Uncanny-valley opt-out','4.1%','<5%',1]],
+    roi:'$6 → $4,200 · ≈700× return on every AI dollar'}
+},
+t_002:{
+  id:'t_002',name:'Studio Vermilion',type:'INDEPENDENT_STUDIO',accent:'var(--jade)',
+  cur:'₹',loc:'en-IN',rate:'₹12L design retainer',city:'Mumbai',region:'India',
+  brief:'Intimate haveli wedding for 220 in Udaipur, hand-block indigo and brass, no marigold anywhere',
+  refs:['pinterest.com/pin/indigo-hand-block-mandap','instagram.com/p/haveli-brass-lanterns','pinterest.com/pin/udaipur-courtyard-seating'],
+  fn:'Wedding',guests:220,band:[3800000,4600000],bandLabel:'₹38L – ₹46L',
+  plan:{tables:22,label:'22 rounds · 10 pax',zones:[
+    {n:'Mandap — courtyard',x:34,y:24,w:186,h:118},{n:'Baraat entry',x:24,y:340,w:130,h:58},
+    {n:'Qawwali stage',x:252,y:24,w:170,h:56},{n:'Brass bar',x:506,y:24,w:110,h:112},
+    {n:'Dance floor',x:262,y:300,w:170,h:98},{n:'Chef table',x:506,y:296,w:110,h:102}]},
+  palette:[
+    {n:'Indigo',hex:'#2E3A5C',use:'Mandap drape'},{n:'Raw brass',hex:'#B08D3F',use:'Table linen'},
+    {n:'Madder red',hex:'#C8202E',use:'Floral'},{n:'Lantern amber',hex:'#E0A82E',use:'Lighting gel'},
+    {n:'Undyed cotton',hex:'#FAF3E4',use:'Stationery'},{n:'Haveli shadow',hex:'#3D0A11',use:'Uplight'}],
+  florals:[
+    ['Cotton stem (dried)','600 stems',1,4,55],['Blue thistle (imported)','400 stems',0,11,140],
+    ['Jasmine strand','300 m',1,2,90],['Hand-block canopy panel','28 units',1,16,7200],
+    ['Brass lantern (rental)','120 units',1,5,340],['Ranunculus','250 stems',0,8,165]],
+  cost:[['Venue','Heritage haveli — 2 days',620000],['Venue','Permits, power & noise clearance',145000],
+    ['Catering','Base package · 220 × ₹3,800',836000],['Catering','Grazing table',190000],
+    ['Catering','Bar & mixology',210000],['Decor','Bespoke mandap fabrication',1140000],
+    ['Decor','Floral install',520000],['Decor','Hand-block textiles',360000],
+    ['Decor','Lighting & lanterns',295000],['Decor','Stationery & calligraphy',140000]],
+  contract:{header:'Design retainer · 3 functions · 220 pax · 9 Nov 2026',items:[
+    ['Design retainer — 3 functions','concept to install',1200000],['Production management','9 weeks',480000],
+    ['Fabrication supervision','on-site, 6 days',215000],['Photography art direction','2 days',95000]],},
+  upsells:[
+    {t:'Add a pre-wedding content shoot day',w:'Client already shares every look on Instagram — content days attach at 68% for studio retainers',amt:90000,conf:68,line:['Pre-wedding content day','1 day · 2 looks']},
+    {t:'Extend fabrication supervision to 10 days',w:'Hand-block canopy has a 16-day lead time and zero float — supervision overruns cost 4% margin',amt:37000,conf:61,line:['Fabrication supervision','+4 days']},
+    {t:'Add guest welcome-hamper design',w:'Out-of-town guests are 78% of this list; hamper design attaches at 55% on destination briefs',amt:26000,conf:55,line:['Welcome hamper design','220 units']},
+    {t:'Add a second render round for the family',w:'Two decision-makers on this account — a second render round cuts revision rounds from 5 to 2',amt:19000,conf:49,line:['Additional render round','1 round · 4 views']},
+    {t:'Licence the mood board to the venue',w:'Venue has asked twice for the visual kit — licensing turns a giveaway into a line item',amt:7000,conf:41,line:['Mood board licence','1 venue · 1 season']}],
+  concierge:{total:180,confirmed:149,defl:88,esc:2,venue:'Jagat Niwas Haveli, Udaipur'},
+  health:{
+    rows:[['Banquet AOV up-sell lift','0%','+9%','LAGGING'],['Pitch-to-close','16 days','5 hrs','LEADING'],
+      ['Revision cycle','6–8 rounds','<2 rounds','LEADING'],['RSVP chase','2 wks','36 hrs','LEADING'],
+      ['Visual-to-production match','—','≥92%','LAGGING'],['Guest query deflection','—','88%','LEADING']],
+    guards:[['Token cost / wedding','$6.80','<$6',0],['Gross margin floor','81.1%','>80%',1],
+      ['Cross-tenant PII leaks','0','0',1],['Hallucination rate','0.9%','<1%',1],
+      ['Uncanny-valley opt-out','6.2%','<5%',0]],
+    roi:'$7 → $4,900 · ≈700× return on every AI dollar'}
+},
+t_003:{
+  id:'t_003',name:'Jin Jiang Banquets',type:'HOTEL_CHAIN',accent:'var(--gold)',
+  cur:'¥',loc:'en-US',rate:'¥880/table base',city:'Shanghai',region:'China',
+  brief:'Evening banquet for 380 in Shanghai, imperial red and gold leaf, double-happiness motif on every table',
+  refs:['xiaohongshu.com/discovery/gold-leaf-banquet','pinterest.com/pin/double-happiness-tablescape','instagram.com/p/shanghai-peony-backdrop'],
+  fn:'Banquet Day',guests:380,band:[280000,340000],bandLabel:'¥280k – ¥340k',
+  plan:{tables:38,label:'38 rounds · 10 pax',zones:[
+    {n:'LED backdrop',x:236,y:24,w:190,h:52},{n:'Head table',x:262,y:88,w:138,h:44},
+    {n:'Tea ceremony',x:34,y:24,w:158,h:104},{n:'Baijiu bar',x:512,y:24,w:104,h:112},
+    {n:'Reception desk',x:24,y:344,w:126,h:54},{n:'Gift table',x:512,y:300,w:104,h:98}]},
+  palette:[
+    {n:'Imperial red',hex:'#C8202E',use:'Mandap drape'},{n:'Gold leaf',hex:'#E0A82E',use:'Table linen'},
+    {n:'Peony pink',hex:'#E8A0A8',use:'Floral'},{n:'Jade',hex:'#1B5E3A',use:'Lighting gel'},
+    {n:'Ivory silk',hex:'#FAF3E4',use:'Stationery'},{n:'Lacquer black',hex:'#3D0A11',use:'Uplight'}],
+  florals:[
+    ['Peony','600 stems',1,2,28],['Double-happiness lantern','80 units',1,5,140],
+    ['Phalaenopsis (imported)','240 stems',0,6,65],['Bamboo screen','24 units',1,3,320],
+    ['Gold-foil branch','150 units',1,4,45],['Chrysanthemum','400 stems',1,2,12]],
+  cost:[['Venue','Grand ballroom — 5 hrs',68000],['Venue','Staging & rigging',22000],
+    ['Catering','Base package · 38 tables × ¥880',33440],['Catering','Upgrade tier — seafood',26000],
+    ['Catering','Baijiu & tea service',18500],['Decor','LED backdrop & content',52000],
+    ['Decor','Floral install',41200],['Decor','Lanterns & motif',11200],
+    ['Decor','Lighting & uplight',24000],['Decor','Stationery & seating cards',6800]],
+  contract:{header:'38 tables × 10 pax · Evening banquet · 8 Oct 2026',items:[
+    ['Base banquet package','38 tables × ¥880',33440],['F&B tier — seafood upgrade','38 tables',26000],
+    ['AV, LED & staging','1 lot',52000],['Bridal suite','1 night',4800]]},
+  upsells:[
+    {t:'Add a live dim sum and noodle-pulling counter',w:'Shanghai guest mix, 19:00 seating, 380 pax — live counters close at 74% for this property',amt:8600,conf:74,line:['Live counters — dim sum + noodle','2 counters · 3 hrs']},
+    {t:'Upgrade to a full-wall LED with custom motif',w:'Double-happiness motif already in the brief; full-wall LED attaches at 66% when a motif is specified',amt:5200,conf:66,line:['LED — full wall + motif','18 m × 4 m']},
+    {t:'Add a baijiu tasting flight at the head table',w:'Corporate guest block of 90; tasting flights lift beverage spend 22% on evening banquets',amt:2800,conf:59,line:['Baijiu tasting flight','head table + 4']},
+    {t:'Extend photo-booth and gift-return service',w:'Gift-return queues cost 0.5★ on last four banquets at this venue',amt:1400,conf:53,line:['Photo booth + gift return','3 hrs']},
+    {t:'Add hotel room block at banquet rate',w:'41% out-of-town guests, no block reserved — blocks attach at 48% inside 90 days',amt:600,conf:48,line:['Room block','20 rooms · 1 night']}],
+  concierge:{total:420,confirmed:344,defl:82,esc:5,venue:'Jin Jiang Tower, Shanghai'},
+  health:{
+    rows:[['Banquet AOV up-sell lift','0%','+16%','LAGGING'],['Pitch-to-close','11 days','4 hrs','LEADING'],
+      ['Revision cycle','4–6 rounds','<2 rounds','LEADING'],['RSVP chase','3 wks','52 hrs','LEADING'],
+      ['Visual-to-production match','—','≥88%','LAGGING'],['Guest query deflection','—','82%','LEADING']],
+    guards:[['Token cost / wedding','$4.40','<$6',1],['Gross margin floor','85.2%','>80%',1],
+      ['Cross-tenant PII leaks','0','0',1],['Hallucination rate','1.3%','<1%',0],
+      ['Uncanny-valley opt-out','3.4%','<5%',1]],
+    roi:'$4 → $3,100 · ≈700× return on every AI dollar'}
+}};
+
+/* ---------------- state ---------------- */
+let tid='t_001';
+const T=()=>TENANTS[tid];
+const money=(n,t=T())=>t.cur+n.toLocaleString(t.loc);
+const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+
+const ROUTES=[
+ {k:'concept',label:'Conceptualization Engine',icon:'M3 12h5l2-6 4 12 2-6h5'},
+ {k:'upsell', label:'Banquet Up-Sell Agent',   icon:'M4 18V9m5 9V5m5 13v-6m5 6V8'},
+ {k:'guest',  label:'Guest Concierge',          icon:'M4 5h16v11H9l-5 4V5z'},
+ {k:'health', label:'Ecosystem Health',         icon:'M3 12h4l2 5 4-11 2 6h6'},
+ {k:'settings',label:'Settings',                icon:'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2 1-2 4-2-1a7 7 0 01-2 1l-1 2h-4l-1-2a7 7 0 01-2-1l-2 1-2-4 2-1a7 7 0 010-2l-2-1 2-4 2 1a7 7 0 012-1l1-2h4l1 2a7 7 0 012 1l2-1 2 4-2 1a7 7 0 010 2z'}];
+let route='concept';
+
+/* per-page volatile state, reset on tenant switch */
+let S={};
+const resetS=()=>{S={concept:null,genError:null,generating:false,added:new Set(),guest:0}};
+resetS();
+
+/* ---------------- shell ---------------- */
+function renderNav(){
+  $('#nav').innerHTML=ROUTES.map(r=>`<a href="#${r.k}" data-k="${r.k}" ${r.k===route?'aria-current="page"':''}>
+    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="${r.icon}"/></svg>${r.label}</a>`).join('');
+}
+function renderChip(){
+  const t=T();
+  $('#tchip').innerHTML=`<span class="dot" style="background:${t.accent}"></span>
+    <b>${esc(t.name)}</b><span class="type">${t.type}</span>`;
+  $('#lock').textContent=`Tenant-scoped · ${t.id} · PII isolated`;
+  $('#tmenu').innerHTML=Object.values(TENANTS).map(x=>`<button role="menuitem" data-t="${x.id}">
+    <span class="dot" style="background:${x.accent};width:9px;height:9px;border-radius:50%"></span>
+    <span><b style="font-weight:600">${esc(x.name)}</b><br><span class="type" style="font:500 10.5px var(--mono);letter-spacing:.12em;color:var(--muted)">${x.type}</span></span>
+    <span class="rate">${esc(x.rate)}</span></button>`).join('');
+}
+function go(k){route=k;renderNav();PAGES[k]();window.scrollTo(0,0)}
+
+$('#enter').onclick=()=>{$('#landing').remove();$('#app').classList.add('on')};
+$('#tchip').onclick=()=>{const m=$('#tmenu');m.hidden=!m.hidden;$('#tchip').setAttribute('aria-expanded',!m.hidden)};
+$('#tmenu').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;
+  tid=b.dataset.t;$('#tmenu').hidden=true;$('#tchip').setAttribute('aria-expanded','false');
+  resetS();renderChip();PAGES[route]();toast(`Switched to ${T().name} — all figures reloaded`)};
+document.addEventListener('click',e=>{if(!e.target.closest('#tchip,#tmenu'))$('#tmenu').hidden=true});
+$('#nav').addEventListener('click',e=>{const a=e.target.closest('[data-k]');if(a){e.preventDefault();go(a.dataset.k)}});
+
+/* ---------------- page 1 · Conceptualization Engine ---------------- */
+const STAGES=['Reading 3 references','Resolving venue dimensions','Checking floral seasonality',
+  'Pricing against tenant rate card','Composing pitch'];
+
+function floorPlan(t){
+  const p=t.plan, cols=8, r=13, x0=155, y0=150, dx=49, dy=34;
+  let tables='',labels='';
+  for(let i=0;i<p.tables;i++){
+    const cx=x0+(i%cols)*dx, cy=y0+Math.floor(i/cols)*dy;
+    tables+=`<circle cx="${cx}" cy="${cy}" r="${r}"/>`;
+  }
+  const zones=p.zones.map(z=>`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="4"/>`).join('');
+  labels=p.zones.map(z=>`<text x="${z.x+z.w/2}" y="${z.y+z.h/2+4}" text-anchor="middle">${esc(z.n.toUpperCase())}</text>`).join('');
+  return `<svg viewBox="0 0 640 420" style="width:100%;height:auto;background:rgba(61,10,17,.02);border-radius:8px" role="img"
+      aria-label="Top-down floor plan: ${esc(p.zones.map(z=>z.n).join(', '))} and ${p.tables} round tables">
+    <defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter></defs>
+    <g filter="url(#rough)" fill="none" stroke="#3D0A11" stroke-width="1.4" stroke-linecap="round">
+      <rect x="12" y="12" width="616" height="396" rx="6" stroke-width="2"/>
+      ${zones}
+      <g stroke="#8A7B63" stroke-width="1.1">${tables}</g>
+    </g>
+    <g font-family="ui-monospace,monospace" font-size="9" letter-spacing="1.2" fill="#8A7B63">${labels}</g>
+  </svg>
+  <div class="eyebrow" style="margin-top:8px;text-align:right">${esc(p.label)} · seating generated from guest count</div>`;
+}
+
+function conceptCards(t){
+  const total=t.cost.reduce((a,c)=>a+c[2],0), per=Math.round(total/t.guests);
+  const cats=[...new Set(t.cost.map(c=>c[0]))];
+  let run=0;
+  const rows=cats.map(cat=>{
+    const items=t.cost.filter(c=>c[0]===cat);
+    return `<tr><td colspan="3" class="eyebrow" style="padding-top:14px">${cat}</td></tr>`+
+      items.map(c=>{run+=c[2];return `<tr><td></td><td>${esc(c[1])}</td><td class="r num">${money(c[2],t)}</td></tr>`}).join('')+
+      `<tr><td></td><td style="color:var(--muted)">Running total</td><td class="r num" style="color:var(--muted)">${money(run,t)}</td></tr>`;
+  }).join('');
+
+  const [lo,hi]=t.band, span=hi-lo, padL=lo-span*.6, padR=hi+span*.6, w=padR-padL;
+  const pct=v=>Math.max(0,Math.min(100,(v-padL)/w*100));
+  const over=total>hi, under=total<lo;
+
+  return [
+`<div class="card"><div class="eyebrow">01 · Spatial layout</div>
+  <h3 style="margin:2px 0 12px">${esc(t.fn)} floor plan — ${t.guests} guests</h3>${floorPlan(t)}</div>`,
+
+`<div class="card"><div class="eyebrow">02 · Palette matrix</div>
+  <h3 style="margin:2px 0 8px">Six-colour build</h3>
+  ${t.palette.map(p=>`<div class="sw"><i style="background:${p.hex}"></i>
+    <div><b>${esc(p.n)}</b><span class="hex">${p.hex}</span><div class="use">Used for ${esc(p.use.toLowerCase())}</div></div></div>`).join('')}</div>`,
+
+`<div class="card"><div class="eyebrow">03 · Floral &amp; prop availability</div>
+  <h3 style="margin:2px 0 10px">Sourced against ${esc(t.region)} seasonality, week of 27 Jul</h3>
+  <div class="scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>In season</th>
+    <th class="r">Lead time</th><th class="r">Unit cost</th></tr></thead><tbody>
+  ${t.florals.map(f=>`<tr><td>${esc(f[0])}</td><td class="num">${esc(f[1])}</td>
+    <td><span class="badge ${f[2]?'y':'n'}">${f[2]?'Yes':'No'}</span></td>
+    <td class="r num">${f[3]} days</td><td class="r num">${money(f[4],t)}</td></tr>`).join('')}
+  </tbody></table></div></div>`,
+
+`<div class="card"><div class="eyebrow">04 · Cost sheet</div>
+  <h3 style="margin:2px 0 10px">Priced on the ${esc(t.rate)} rate card</h3>
+  <div class="scroll"><table><tbody>${rows}</tbody></table></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:18px;flex-wrap:wrap">
+    <div><div class="eyebrow">Total</div><div class="stat num">${money(total,t)}</div></div>
+    <div style="text-align:right"><div class="eyebrow">Per head</div><div class="stat num">${money(per,t)}</div></div>
+  </div>
+  <div class="eyebrow" style="margin-top:18px">Variance vs stated budget band ${esc(t.bandLabel)}</div>
+  <div class="varbar"><div class="band" style="left:${pct(lo)}%;width:${pct(hi)-pct(lo)}%"></div>
+    <div class="mk" style="left:${pct(total)}%"></div></div>
+  <div class="varlab"><span class="eyebrow">${esc(t.bandLabel)}</span>
+    <span class="badge ${over?'n':under?'g':'y'}">${over?'Over band':under?'Under band':'Within band'} · ${money(total,t)}</span></div>
+</div>`];
+}
+
+PAGES={};
+PAGES.concept=()=>{
+  const t=T();
+  $('#page').innerHTML=`
+  <div class="ttl"><h1>Conceptualization Engine</h1>
+    <span class="eyebrow">${esc(t.name)} · ${esc(t.city)} · ${esc(t.region)}</span></div>
+  <div class="grid3">
+    <div class="col">
+      <div class="card">
+        <div class="eyebrow">Brief</div>
+        <label class="f" style="margin-top:12px"><span class="eyebrow">Describe the wedding</span>
+          <textarea id="brief" placeholder="Sangeet for 400 in Jaipur, marigold and dusty rose, bride wants mirror work everywhere">${esc(t.brief)}</textarea></label>
+        <label class="f"><span class="eyebrow">References</span>
+          <div class="row"><input type="text" id="refurl" placeholder="Paste a Pinterest or Instagram link" style="flex:1;min-width:0">
+            <button class="btn sm" id="addref">Add reference</button></div>
+          <div class="chips" id="refs"></div></label>
+        <div class="grid2" style="gap:12px">
+          <label class="f"><span class="eyebrow">Region</span><select id="f-region">
+            <option ${t.region==='India'?'selected':''}>India</option><option ${t.region==='China'?'selected':''}>China</option></select></label>
+          <label class="f"><span class="eyebrow">Function</span><select id="f-fn">
+            ${['Sangeet','Haldi','Wedding','Reception','Banquet Day'].map(f=>`<option ${f===t.fn?'selected':''}>${f}</option>`).join('')}</select></label>
+          <label class="f"><span class="eyebrow">Guest count</span><input type="text" value="${t.guests}" id="f-g"></label>
+          <label class="f"><span class="eyebrow">Budget band</span><input type="text" value="${esc(t.bandLabel)}" id="f-b"></label>
+        </div>
+        <button class="btn pri" id="gen">Generate concept</button>
+      </div>
+    </div>
+    <div class="col" id="center"></div>
+    <div class="col">
+      <div class="card">
+        <div class="eyebrow">Time saved</div>
+        <div class="stat" style="margin:6px 0 2px"><span style="color:var(--muted)">14 days</span> <span style="color:var(--muted);font-size:24px">→</span> <span class="num" id="hrs">0.0</span> hrs</div>
+        <div style="color:var(--muted);font-size:12.5px">Measured against this studio's last 6 pitches.</div>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Revisions</div>
+        <div style="font-weight:600;margin:6px 0 2px">Round 1 of a typical 5–7</div>
+        <div style="color:var(--muted);font-size:12.5px">Target: close under 2.</div>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Pitch</div>
+        <div class="col" style="gap:8px;margin-top:10px">
+          <button class="btn" data-act="Exported pitch deck">Export pitch deck</button>
+          <button class="btn" data-act="Sent to client">Send to client</button>
+          <button class="btn" data-act="Regenerated section">Regenerate section</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  const refs=[...t.refs];
+  const drawRefs=()=>$('#refs').innerHTML=refs.map((r,i)=>
+    `<span class="ref"><span>${esc(r)}</span><button data-i="${i}" aria-label="Remove reference">×</button></span>`).join('');
+  drawRefs();
+  $('#refs').onclick=e=>{const b=e.target.closest('[data-i]');if(b){refs.splice(+b.dataset.i,1);drawRefs()}};
+  $('#addref').onclick=()=>{const v=$('#refurl').value.trim();if(!v)return toast('Paste a link first');
+    refs.push(v);$('#refurl').value='';drawRefs()};
+  $$('[data-act]').forEach(b=>b.onclick=()=>toast(b.dataset.act));
+
+  if(S.concept||S.genError) paintConcept(false);
+  else $('#center').innerHTML=`<div class="empty"><div class="eyebrow" style="margin-bottom:8px">Concept</div>
+    No concept yet. Add a brief and generate.</div>`;
+  $('#gen').onclick=generate;
+  if(S.concept||S.genError) $('#gen').textContent='Regenerate concept';
+};
+
+function paintConcept(animate){
+  const banner=S.genError
+    ? `<div class="card" style="border-color:var(--vermilion);background:rgba(200,32,46,.05)">
+        <div class="eyebrow" style="color:var(--vermilion)">Live generation failed</div>
+        <div style="margin-top:4px">${esc(S.genError)}</div>
+        <div style="color:var(--muted);font-size:12.5px;margin-top:6px">Showing the seeded concept for this tenant.</div></div>` : '';
+  const cards=conceptCards(S.concept||T());
+  $('#center').innerHTML=banner+cards.map((h,i)=>animate
+    ? h.replace('class="card"',`class="card reveal" style="animation-delay:${i*120}ms"`) : h).join('');
+  const hrs=$('#hrs'); if(hrs){let v=0;const iv=setInterval(()=>{v=Math.min(4,v+0.16);
+    hrs.textContent=v.toFixed(1); if(v>=4)clearInterval(iv)},40)}
+}
+
+function generate(){
+  if(S.generating)return;
+  S.generating=true; S.genError=null;
+  const t=T(), key=apiKey();
+  const btn=$('#gen'); btn.disabled=true; btn.textContent='Generating…';
+  $('#center').innerHTML=`<div class="card"><div class="eyebrow">Generating concept · ${key?'live model':'seeded data'}</div>
+    <h3 style="margin:2px 0 10px">${key?'claude-opus-5':'No API key — add one in Settings for live generation'}</h3>
+    <ul class="stages" id="stg">${STAGES.map(s=>`<li><span class="pip"></span>${s}</li>`).join('')}</ul></div>`;
+  // fire the request immediately; the staged list runs against it
+  const pending=key?callModel(t,key):Promise.resolve(null);
+  const li=$$('#stg li'); let i=0; li[0].classList.add('on');
+  const finish=()=>{
+    li[i].classList.remove('on'); li[i].classList.add('done');
+    S.generating=false; btn.disabled=false; btn.textContent='Regenerate concept';
+    paintConcept(true);
+  };
+  const step=()=>{
+    li[i].classList.remove('on'); li[i].classList.add('done'); i++;
+    li[i].classList.add('on');
+    if(i<li.length-1){setTimeout(step,1200); return}
+    pending.then(j=>{ if(j) S.concept=fromAPI(t,j); })
+      .catch(e=>{ S.genError=e.message; toast('Live generation failed — showing the seeded concept'); })
+      .then(finish);
+  };
+  setTimeout(step,1200);
+}
+
+/* ---------------- real generation ---------------- */
+const apiKey=()=>{try{return (localStorage.getItem('vivaha_key')||'').trim()}catch(e){return ''}};
+
+// ponytail: structured outputs, not prompt-wrangling — the model can't return unparseable JSON.
+const CONCEPT_SCHEMA={type:'object',additionalProperties:false,
+  required:['layout','palette','florals','costSheet','perHead','total'],properties:{
+  layout:{type:'object',additionalProperties:false,required:['zones'],properties:{
+    zones:{type:'array',items:{type:'object',additionalProperties:false,required:['name','x','y','w','h'],
+      properties:{name:{type:'string'},x:{type:'number'},y:{type:'number'},w:{type:'number'},h:{type:'number'}}}}}},
+  palette:{type:'array',items:{type:'object',additionalProperties:false,required:['name','hex','usedFor'],
+    properties:{name:{type:'string'},hex:{type:'string'},usedFor:{type:'string'}}}},
+  florals:{type:'array',items:{type:'object',additionalProperties:false,
+    required:['item','qty','inSeason','leadTimeDays','unitCost'],
+    properties:{item:{type:'string'},qty:{type:'string'},inSeason:{type:'boolean'},
+      leadTimeDays:{type:'number'},unitCost:{type:'number'}}}},
+  costSheet:{type:'array',items:{type:'object',additionalProperties:false,required:['category','item','amount'],
+    properties:{category:{type:'string',enum:['Venue','Catering','Decor']},item:{type:'string'},amount:{type:'number'}}}},
+  perHead:{type:'number'},total:{type:'number'}}};
+
+function briefText(t){
+  const v=s=>{const e=$(s);return e?e.value.trim():''};
+  const refs=$$('#refs .ref span').map(e=>e.textContent);
+  return [
+    `Vendor: ${t.name} (${t.type}), based in ${t.city}. Rate card: ${t.rate}. Currency: ${t.cur}.`,
+    `Region: ${v('#f-region')||t.region}. Function: ${v('#f-fn')||t.fn}. Guests: ${v('#f-g')||t.guests}. Budget band: ${v('#f-b')||t.bandLabel}.`,
+    `Reference boards: ${refs.length?refs.join(', '):'none'}.`,
+    `Brief: ${v('#brief')||t.brief}`,
+    ``,
+    `Produce the concept. Rules:`,
+    `- layout.zones: 5-7 zones on a top-down floor plan measured in a 640 x 420 coordinate space, origin top-left. Do not overlap zones and keep every zone inside x 20-620, y 20-400. Leave the middle band (x 150-500, y 140-300) clear for round tables.`,
+    `- palette: exactly 6 swatches, real hex values, each with what it is used for.`,
+    `- florals: exactly 6 items priced per unit in ${t.cur}, with realistic ${t.region} seasonality for late July and realistic lead times in days.`,
+    `- costSheet: 8-12 line items across Venue, Catering and Decor, amounts in whole ${t.cur} units, totalling inside or near the stated budget band.`
+  ].join('\n');
+}
+
+async function callModel(t,key){
+  let r;
+  try{
+    r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{
+      'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-opus-5',max_tokens:16000,
+        output_config:{effort:'low',format:{type:'json_schema',schema:CONCEPT_SCHEMA}},
+        system:'You are a wedding design director producing a costed concept for a venue or planner. Ground every figure in the vendor rate card and region given. Return only the JSON object described by the schema.',
+        messages:[{role:'user',content:briefText(t)}]})});
+  }catch(e){ throw new Error('network error — '+e.message) }
+  const body=await r.text();
+  if(!r.ok){
+    let m=body.slice(0,160);
+    try{ m=JSON.parse(body).error.message }catch(e){}
+    throw new Error(`${r.status} · ${m}`);
+  }
+  const msg=JSON.parse(body);
+  if(msg.stop_reason==='refusal') throw new Error('the model declined this brief');
+  const text=(msg.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+  return parseConcept(text);
+}
+
+function parseConcept(text){
+  const s=text.replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim();
+  const cut=s.slice(s.indexOf('{'),s.lastIndexOf('}')+1);
+  let j; try{ j=JSON.parse(cut) }catch(e){ throw new Error('the model returned unparseable JSON') }
+  if(!j.layout?.zones?.length||!j.palette?.length||!j.costSheet?.length)
+    throw new Error('the model returned an incomplete concept');
+  return j;
+}
+
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,Number(v)||lo));
+function fromAPI(t,j){
+  return {...t,
+    plan:{...t.plan,zones:j.layout.zones.slice(0,8).map(z=>({
+      n:String(z.name).slice(0,22),x:clamp(z.x,12,600),y:clamp(z.y,12,380),
+      w:clamp(z.w,40,300),h:clamp(z.h,30,200)}))},
+    palette:j.palette.slice(0,6).map(p=>({n:p.name,
+      hex:/^#[0-9a-f]{6}$/i.test(p.hex)?p.hex:'#8A7B63',use:p.usedFor})),
+    florals:j.florals.slice(0,8).map(f=>[f.item,f.qty,f.inSeason?1:0,Math.round(f.leadTimeDays),Math.round(f.unitCost)]),
+    // total and per-head are recomputed from costSheet so the displayed sum always ties out
+    cost:j.costSheet.map(c=>[c.category,c.item,Math.round(c.amount)])};
+}
+
+/* ---------------- Settings ---------------- */
+PAGES.settings=()=>{
+  $('#page').innerHTML=`
+  <div class="ttl"><h1>Settings</h1><span class="eyebrow">Stored in this browser only</span></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="eyebrow">Anthropic API key</div>
+      <h3 style="margin:2px 0 10px">Enables live concept generation</h3>
+      <label class="f"><span class="eyebrow">Key</span>
+        <input type="password" id="k" placeholder="sk-ant-…" autocomplete="off" value="${esc(apiKey())}"></label>
+      <div class="row"><button class="btn jade" id="ksave">Save key</button>
+        <button class="btn" id="kclear">Clear key</button></div>
+      <div class="eyebrow" style="margin-top:14px">Status</div>
+      <div id="kstat" style="margin-top:2px">${apiKey()?'Key saved — Generate concept calls claude-opus-5.':'No key — Generate concept uses the seeded concept.'}</div>
+    </div>
+    <div class="card paper">
+      <div class="eyebrow">How generation works</div>
+      <h3 style="margin:2px 0 10px">Model call</h3>
+      <table><tbody>
+        <tr><td>Model</td><td class="r"><code style="font:500 12px var(--mono)">claude-opus-5</code></td></tr>
+        <tr><td>Output</td><td class="r">JSON schema — floor plan, palette, florals, cost sheet</td></tr>
+        <tr><td>Effort</td><td class="r">low</td></tr>
+        <tr><td>Fallback</td><td class="r">Seeded concept on any error</td></tr>
+      </tbody></table>
+      <div style="color:var(--muted);font-size:12.5px;margin-top:14px;line-height:1.5">
+        The key is kept in this browser's local storage and sent straight to api.anthropic.com from this page —
+        it never reaches any server of ours. Anyone with access to this browser profile can read it, so use a
+        scoped key for the demo and clear it afterwards.</div>
+    </div>
+  </div>`;
+  const set=m=>$('#kstat').textContent=m;
+  $('#ksave').onclick=()=>{const v=$('#k').value.trim();
+    if(!v)return toast('Paste a key first');
+    localStorage.setItem('vivaha_key',v);
+    set('Key saved — Generate concept calls claude-opus-5.'); toast('Key saved')};
+  $('#kclear').onclick=()=>{localStorage.removeItem('vivaha_key');$('#k').value='';
+    set('No key — Generate concept uses the seeded concept.'); toast('Key cleared')};
+};
+
+/* ---------------- page 2 · Banquet Up-Sell Agent ---------------- */
+PAGES.upsell=()=>{
+  const t=T();
+  const target=parseFloat(t.health.rows[0][2])/100;   // this tenant's AOV lift target
+  const scale=target*1.5;                             // full width of the track
+  $('#page').innerHTML=`
+  <div class="ttl"><h1>Banquet Up-Sell Agent</h1>
+    <span class="eyebrow">${esc(t.name)} · ${esc(t.contract.header)}</span></div>
+  <div class="aov">
+    <div><div class="eyebrow">AOV lift this contract</div>
+      <div class="stat num" id="liftv" style="font-size:30px">+0%</div></div>
+    <div class="track"><div class="fill" id="liftbar"></div><div class="tgt" id="tgt"></div></div>
+    <div style="text-align:right"><div class="eyebrow">Target</div><div style="font-weight:600">${t.health.rows[0][2]}</div></div>
+  </div>
+  <div class="grid2">
+    <div class="col">
+      <div class="card">
+        <div class="eyebrow">Live contract</div>
+        <h3 style="margin:2px 0 10px">Draft — editable</h3>
+        <div class="scroll"><table><thead><tr><th>Line item</th><th>Detail</th><th class="r">Amount</th><th></th></tr></thead>
+          <tbody id="clines"></tbody></table></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px">
+          <div class="eyebrow">Contract value</div><div class="stat num" id="ctotal"></div></div>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Contract addendum</div>
+        <h3 style="margin:2px 0 10px">Auto-drafted clause block</h3>
+        <pre id="clause" style="white-space:pre-wrap;font:400 12.5px/1.6 var(--mono);margin:0;color:var(--muted)"></pre>
+        <div class="row" style="margin-top:12px"><button class="btn sm" id="copyc">Copy clause</button></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="eyebrow">Agent suggestions</div>
+        <h3 style="margin:2px 0 4px">Ranked by close probability at this property</h3>
+      </div>
+      <div class="col" id="feed"></div>
+    </div>
+  </div>`;
+
+  const base=t.contract.items.reduce((a,i)=>a+i[2],0);
+  $('#tgt').style.left=(target/scale*100)+'%';
+
+  const draw=()=>{
+    const added=[...S.added];
+    const extra=added.reduce((a,i)=>a+t.upsells[i].amt,0);
+    const total=base+extra, lift=extra/base;
+    $('#clines').innerHTML=
+      t.contract.items.map(i=>`<tr><td>${esc(i[0])}</td><td style="color:var(--muted)">${esc(i[1])}</td>
+        <td class="r num">${money(i[2],t)}</td><td></td></tr>`).join('')+
+      added.map(i=>{const u=t.upsells[i];return `<tr class="reveal"><td>${esc(u.line[0])}
+        <span class="badge g" style="margin-left:6px">Agent</span></td>
+        <td style="color:var(--muted)">${esc(u.line[1])}</td><td class="r num">${money(u.amt,t)}</td>
+        <td class="r"><button class="btn sm" data-rm="${i}">Remove</button></td></tr>`}).join('');
+    $('#ctotal').textContent=money(total,t);
+    $('#liftv').textContent='+'+(lift*100).toFixed(1)+'%';
+    $('#liftv').style.color=lift>=target?'var(--jade)':'var(--ink)';
+    $('#liftbar').style.width=Math.min(100,lift/scale*100)+'%';
+    $('#feed').innerHTML=t.upsells.map((u,i)=>{
+      const on=S.added.has(i);
+      return `<div class="card" style="${on?'border-color:var(--jade);background:rgba(27,94,58,.04)':''}">
+        <div style="display:flex;gap:10px;justify-content:space-between">
+          <h3 style="font-size:14.5px">${esc(u.t)}</h3>
+          ${on?'<span class="badge y">In contract</span>':''}</div>
+        <div style="color:var(--muted);font-size:12.5px;margin:6px 0 10px">${esc(u.w)}</div>
+        <div class="eyebrow">Margin impact</div>
+        <div style="font-weight:600;color:var(--jade)" class="num">${money(u.amt,t)} · +${(u.amt/base*100).toFixed(1)}% contract value</div>
+        <div class="eyebrow" style="margin-top:10px">Confidence ${u.conf}%</div>
+        <div class="conf"><i style="width:${u.conf}%"></i></div>
+        <div class="row" style="margin-top:12px">
+          ${on?`<button class="btn sm" data-rm="${i}">Remove from contract</button>`
+              :`<button class="btn sm jade" data-add="${i}">Add to contract</button>
+                <button class="btn sm" data-dis="${i}">Dismiss</button>`}
+        </div></div>`}).join('');
+    $('#clause').textContent=added.length
+      ? `ADDENDUM A — additional services\n\nThe parties agree that the following services are added to the\nbase agreement dated ${t.contract.header.split('·').pop().trim()} for ${t.name}:\n\n`+
+        added.map((i,n)=>`${n+1}. ${t.upsells[i].line[0]} (${t.upsells[i].line[1]}) — ${money(t.upsells[i].amt,t)}`).join('\n')+
+        `\n\nRevised contract value: ${money(total,t)} (+${(lift*100).toFixed(1)}%).\nAll other terms of the base agreement remain unchanged.`
+      : 'No added items yet. Add a suggestion to draft the addendum.';
+  };
+  draw();
+
+  $('#page').onclick=e=>{ // ponytail: assign, don't addEventListener — #page persists across renders
+    const a=e.target.closest('[data-add]'), r=e.target.closest('[data-rm]'), d=e.target.closest('[data-dis]');
+    if(a){S.added.add(+a.dataset.add);draw();toast('Added to contract')}
+    if(r){S.added.delete(+r.dataset.rm);draw();toast('Removed from contract')}
+    if(d){toast('Dismissed — the agent will not re-suggest this on this contract')}
+  };
+  $('#copyc').onclick=()=>{navigator.clipboard?.writeText($('#clause').textContent);toast('Clause copied')};
+};
+
+/* ---------------- page 3 · Guest Concierge ---------------- */
+const GUESTS=[
+ {n:'Rhea Malhotra',s:'CONFIRMED',d:'No shellfish',t:'flight'},
+ {n:'Aunt Sudha Iyer',s:'CONFIRMED',d:'Jain',t:'repeat'},
+ {n:'Marcus Fernandes',s:'DECLINED',d:'—',t:'decline'},
+ {n:'Wei Chen',s:'CONFIRMED',d:'—'},
+ {n:'Priya Nambiar',s:'PENDING',d:'Vegan'},
+ {n:'Arjun Sethi',s:'CONFIRMED',d:'Gluten-free'},
+ {n:'Lin Xiaoyu',s:'PENDING',d:'—'},
+ {n:'Devika Rao',s:'CONFIRMED',d:'Nut allergy'}];
+
+function threadFor(g,t){
+  const V=t.concierge.venue;
+  if(g.t==='flight')return [
+    ['them','Landing the day before, sending my ticket'],
+    ['them','__shot__Boarding pass · AI 671 · BOM → '+(t.region==='China'?'PVG':'MAA')+' · 27 Feb, 14:20',
+      'Arrival 14:20 read from the screenshot. Airport pickup logged, driver assigned, buffer set to 45 min.'],
+    ['us','Got it — landing 14:20 on the 27th. A car is booked for you, the driver will message here an hour before.'],
+    ['them','Perfect. Also I can\'t do shellfish.'],
+    ['us','Noted — your seat is tagged no-shellfish and the kitchen has it for all three functions.',
+      'Diet tag written to guest record. Kitchen manifest updated.']];
+  if(g.t==='repeat')return [
+    ['them','Beta, where exactly is the wedding happening?'],
+    ['us','It\'s at '+V+'. I\'ll send the map pin here.'],
+    ['them','Is it the same place as the sangeet?'],
+    ['us','Yes — sangeet, wedding and reception are all at '+V+', three different halls.',
+      'Duplicate intent detected (venue_location). Deflection counter 12 → 13.'],
+    ['them','And how far is that from the airport?'],
+    ['us','About 40 minutes without traffic. Your pickup is already arranged, so you don\'t need to book anything.',
+      'Third rephrasing answered. No human escalation needed.']];
+  if(g.t==='decline')return [
+    ['them','So sorry — work has me in Lisbon that whole week. I won\'t make it.'],
+    ['us','Completely understood, we\'ll miss you. I\'ve marked you as unable to attend.',
+      'RSVP set to DECLINED. Headcount 248 → 247. Catering guarantee and seating chart updated.'],
+    ['them','Please send the couple my love.'],
+    ['us','Passed on. If your plans change before the 20th, message here and I\'ll re-open your seat.']];
+  return [['them','Hi! Just confirming I got the invite.'],
+    ['us','Yes, you\'re on the list for all three functions at '+V+'. I\'ll send timings a week before.']];
+}
+
+PAGES.guest=()=>{
+  const t=T(), c=t.concierge;
+  $('#page').innerHTML=`
+  <div class="ttl"><h1>Guest Concierge</h1><span class="eyebrow">${esc(t.name)} · transcript viewer</span></div>
+  <div class="strip">
+    <div><span class="eyebrow">Guests</span><span class="disp num" style="font-size:26px">${c.total}</span></div>
+    <div><span class="eyebrow">Confirmed</span><span class="disp num" style="font-size:26px;color:var(--jade)">${c.confirmed}</span></div>
+    <div><span class="eyebrow">Queries auto-answered</span><span class="disp num" style="font-size:26px">${c.defl}%</span></div>
+    <div><span class="eyebrow">Escalated to human</span><span class="disp num" style="font-size:26px;color:var(--vermilion)">${c.esc}</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start" class="gwrap">
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:14px 12px 8px"><div class="eyebrow">Guest list</div></div>
+      <ul class="glist" id="glist"></ul>
+    </div>
+    <div id="tpane"></div>
+  </div>`;
+  const draw=()=>{
+    $('#glist').innerHTML=GUESTS.map((g,i)=>`<li><button data-g="${i}" aria-current="${i===S.guest}">
+      <span class="nm">${esc(g.n)}<span class="badge ${g.s==='CONFIRMED'?'y':g.s==='DECLINED'?'n':'g'}">${g.s}</span></span>
+      <span class="mt">${esc(g.d)}${g.t?' · rich thread':''}</span></button></li>`).join('');
+    const g=GUESTS[S.guest];
+    $('#tpane').innerHTML=`<div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div><div style="font-weight:600">${esc(g.n)}</div>
+          <div class="eyebrow">${esc(t.concierge.venue)}</div></div>
+        <span class="badge ${g.s==='CONFIRMED'?'y':g.s==='DECLINED'?'n':'g'}">${g.s}</span></div>
+      <div style="padding:16px"><div class="thread">
+        ${threadFor(g,t).map(m=>{
+          let body=esc(m[1]);
+          body=body.replace(/__shot__(.*)/,(_,s)=>`<div class="shot">${s}</div>`);
+          return `<div class="msg ${m[0]}"><span class="who">${m[0]==='us'?'VIVĀHA concierge':esc(g.n)}</span>
+            ${body}${m[2]?`<span class="sysnote">${esc(m[2])}</span>`:''}</div>`}).join('')}
+      </div></div></div>`;
+  };
+  draw();
+  $('#glist').onclick=e=>{const b=e.target.closest('[data-g]');if(b){S.guest=+b.dataset.g;draw()}};
+};
+
+/* ---------------- page 4 · Ecosystem Health ---------------- */
+PAGES.health=()=>{
+  const t=T(), h=t.health;
+  $('#page').innerHTML=`
+  <div class="ttl"><h1>Ecosystem Health</h1><span class="eyebrow">${esc(t.name)} · trailing 90 days</span></div>
+  <div class="grid2">
+    <div class="card paper">
+      <div class="eyebrow">Module 1</div><h3 style="font-size:20px;margin:2px 0 10px" class="disp">Does it work?</h3>
+      ${h.rows.map(r=>`<div class="mrow">
+        <div><div style="font-weight:500">${esc(r[0])}</div>
+          <div class="eyebrow" style="margin-top:2px">${r[3]}</div></div>
+        <div class="num" style="color:var(--muted)">${esc(r[1])}</div>
+        <div class="arrow">→</div>
+        <div class="disp num" style="font-size:24px;color:var(--jade)">${esc(r[2])}</div></div>`).join('')}
+    </div>
+    <div class="ink-mod">
+      <div class="eyebrow">Module 2</div><h3 style="font-size:20px;margin:2px 0 10px" class="disp">Will it hold?</h3>
+      ${h.guards.map(g=>`<div class="mrow">
+        <div class="lab" style="font-weight:500">${esc(g[0])}</div>
+        <div class="disp num" style="font-size:22px">${esc(g[1])}</div>
+        <div class="eyebrow" style="white-space:nowrap">target ${esc(g[2])}</div>
+        <span class="pf ${g[3]?'ok':'no'}" role="img" aria-label="${g[3]?'Pass':'Fail'}"></span></div>`).join('')}
+    </div>
+  </div>
+  <div class="footband"><div class="eyebrow" style="color:rgba(61,10,17,.6)">Unit economics</div>
+    <div class="disp" style="font-size:34px;margin-top:6px">${esc(h.roi)}</div></div>`;
+};
+
+/* ---------------- boot ---------------- */
+renderNav(); renderChip(); PAGES.concept();
+</script>
